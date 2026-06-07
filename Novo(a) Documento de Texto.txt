@@ -1,0 +1,7 @@
+conexão com o banco
+Data Source=NOTEDOFELIPE\\SQLEXPRESS;
+conexão com a API
+app.Run("http://localhost:5010");
+entrar no sistema
+carlos@empresa.com 123456
+

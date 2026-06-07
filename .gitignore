@@ -1,0 +1,32 @@
+# ========================
+# Flutter / Dart
+# ========================
+**/flutter_application_1/.dart_tool/
+**/flutter_application_1/build/
+**/flutter_application_1/.flutter-plugins
+**/flutter_application_1/.flutter-plugins-dependencies
+**/.packages
+**/pubspec.lock
+
+# ========================
+# ASP.NET Core / .NET
+# ========================
+**/bin/
+**/obj/
+**/*.user
+**/.vs/
+**/appsettings.Development.json
+
+# ========================
+# IDEs
+# ========================
+.vscode/
+.idea/
+*.suo
+*.swp
+
+# ========================
+# OS
+# ========================
+.DS_Store
+Thumbs.db
