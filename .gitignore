@@ -18,6 +18,12 @@
 **/appsettings.Development.json
 
 # ========================
+# Build gerado por gerar-exe.bat
+# ========================
+/dist/
+backend/ApiControleDeEstoque/ApiControleEstoque/wwwroot/
+
+# ========================
 # IDEs
 # ========================
 .vscode/

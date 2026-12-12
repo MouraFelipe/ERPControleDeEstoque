@@ -23,7 +23,29 @@ ERPControleDeEstoque/
 
 ## 🚀 Como Executar
 
-### Backend (ASP.NET Core)
+### Modo simples: um .exe só, abre no navegador
+
+Depois de ter o Flutter e o .NET 8 SDK instalados pelo menos uma vez, rode:
+
+```bash
+gerar-exe.bat
+```
+
+Isso gera o build web do Flutter, copia pra dentro da API e publica tudo numa
+pasta `dist\` (o `ApiControleEstoque.exe` + a pasta `wwwroot` e o
+`appsettings.json` ao lado dele — não apague esses, eles precisam ficar
+juntos). A partir daí, pra usar o sistema no dia a dia basta dar dois cliques
+no `.exe`: ele sobe a API e o app juntos na mesma porta e já abre sozinho em
+`http://localhost:5010` — sem precisar do Flutter ou do .NET SDK instalados
+na máquina que só vai *usar* o sistema.
+
+> **Pré-requisito (sempre):** SQL Server Express rodando com o banco
+> `trabalhofinaldb` criado. Rode `gerar-exe.bat` de novo sempre que mudar
+> algo no front ou no back.
+
+### Modo desenvolvimento (separado)
+
+#### Backend (ASP.NET Core)
 ```bash
 cd backend/ApiControleDeEstoque/ApiControleEstoque
 dotnet run
@@ -31,9 +53,7 @@ dotnet run
 # Swagger em http://localhost:5010/swagger
 ```
 
-> **Pré-requisito:** SQL Server Express com o banco `trabalhofinaldb` criado.
-
-### Frontend (Flutter)
+#### Frontend (Flutter)
 ```bash
 cd frontend/ControleEstoque/flutter_application_1
 flutter pub get
