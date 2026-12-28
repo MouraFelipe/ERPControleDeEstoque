@@ -41,6 +41,10 @@ class _MainWrapperState extends State<MainWrapper> {
       builder: (context, refreshValue, _) {
         return Scaffold(
           appBar: AppBar(
+            leading: Semantics(
+              identifier: 'menu-abrir',
+              child: const DrawerButton(),
+            ),
             title: Text(titles[widget.navigationShell.currentIndex]),
             actions: [
               IconButton(
@@ -97,6 +101,32 @@ class _MainWrapperState extends State<MainWrapper> {
                   child: ListView(
                     padding: const EdgeInsets.all(12),
                     children: [
+                      _buildDrawerItem(
+                        Icons.dashboard_rounded,
+                        "Início",
+                        () => _irPara(context, 0),
+                      ),
+                      _buildDrawerItem(
+                        Icons.inventory_2_rounded,
+                        "Produtos",
+                        () => _irPara(context, 1),
+                        identifier: 'menu-produtos',
+                      ),
+                      _buildDrawerItem(
+                        Icons.swap_horiz_rounded,
+                        "Movimentações",
+                        () => _irPara(context, 2),
+                      ),
+                      _buildDrawerItem(
+                        Icons.shopping_cart_rounded,
+                        "Compras",
+                        () => _irPara(context, 3),
+                      ),
+                      _buildDrawerItem(
+                        Icons.person_rounded,
+                        "Perfil",
+                        () => _irPara(context, 4),
+                      ),
                       _buildSectionHeader("CADASTROS"),
                       _buildDrawerItem(
                         Icons.business_rounded,
@@ -218,13 +248,20 @@ class _MainWrapperState extends State<MainWrapper> {
     );
   }
 
+  /// Fecha o menu lateral e abre uma das telas principais.
+  void _irPara(BuildContext context, int indice) {
+    Navigator.pop(context);
+    widget.navigationShell.goBranch(indice);
+  }
+
   Widget _buildDrawerItem(
     IconData icon,
     String title,
     VoidCallback onTap, {
     bool isDestructive = false,
+    String? identifier,
   }) {
-    return ListTile(
+    final item = ListTile(
       leading: Icon(
         icon,
         color: isDestructive ? Colors.red : Colors.grey.shade700,
@@ -240,6 +277,8 @@ class _MainWrapperState extends State<MainWrapper> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 24),
     );
+    if (identifier == null) return item;
+    return Semantics(identifier: identifier, child: item);
   }
 
   Widget _buildSectionHeader(String title) {

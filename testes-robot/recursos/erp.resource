@@ -42,7 +42,9 @@ Cadastrar Produto
 
 Pesquisar Produto
     [Arguments]    ${codigo}
-    Go To    ${URL}/#/produtos
+    [Documentation]    Chega à lista pelo menu lateral, como o usuário faz.
+    Clicar No Flutter    menu-abrir
+    Clicar No Flutter    menu-produtos
     Preencher No Flutter    produtos-pesquisa    ${codigo}
 
 Gerar Código De Barras
