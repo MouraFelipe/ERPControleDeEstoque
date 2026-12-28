@@ -254,30 +254,36 @@ class _LoginPageState extends State<LoginPage> {
   Widget _buildInputs() {
     return Column(
       children: [
-        TextFormField(
-          controller: _emailController,
-          keyboardType: TextInputType.emailAddress,
-          decoration: _decoration('E-MAIL', 'exemplo@goldenhorse.com'),
-          validator: (v) => (v == null || v.isEmpty) ? 'E-MAIL INVÁLIDO' : null,
+        Semantics(
+          identifier: 'login-email',
+          child: TextFormField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            decoration: _decoration('E-MAIL', 'exemplo@goldenhorse.com'),
+            validator: (v) => (v == null || v.isEmpty) ? 'E-MAIL INVÁLIDO' : null,
+          ),
         ),
         const SizedBox(height: 30),
-        TextFormField(
-          onFieldSubmitted: (_) => _handleLogin(),
-          controller: _passwordController,
-          obscureText: _obscurePassword,
-          decoration: _decoration('SENHA', '••••••••').copyWith(
-            suffixIcon: IconButton(
-              icon: Icon(
-                _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                color: Colors.grey.withOpacity(0.5),
-                size: 20,
+        Semantics(
+          identifier: 'login-senha',
+          child: TextFormField(
+            onFieldSubmitted: (_) => _handleLogin(),
+            controller: _passwordController,
+            obscureText: _obscurePassword,
+            decoration: _decoration('SENHA', '••••••••').copyWith(
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                  color: Colors.grey.withOpacity(0.5),
+                  size: 20,
+                ),
+                onPressed: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
               ),
-              onPressed: () =>
-                  setState(() => _obscurePassword = !_obscurePassword),
             ),
+            validator: (v) =>
+                (v == null || v.length < 6) ? 'MÍNIMO 6 CARACTERES' : null,
           ),
-          validator: (v) =>
-              (v == null || v.length < 6) ? 'MÍNIMO 6 CARACTERES' : null,
         ),
       ],
     );
@@ -369,26 +375,29 @@ class _LoginPageState extends State<LoginPage> {
     return SizedBox(
       width: double.infinity,
       height: 55,
-      child: ElevatedButton(
-        onPressed: _isLoading ? null : _handleLogin,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: primaryColor,
-          foregroundColor: secondaryColor,
-          shape: const StadiumBorder(),
-        ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(
-                  color: Colors.white,
-                  strokeWidth: 2,
+      child: Semantics(
+        identifier: 'login-entrar',
+        child: ElevatedButton(
+          onPressed: _isLoading ? null : _handleLogin,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: primaryColor,
+            foregroundColor: secondaryColor,
+            shape: const StadiumBorder(),
+          ),
+          child: _isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    color: Colors.white,
+                    strokeWidth: 2,
+                  ),
+                )
+              : const Text(
+                  'ENTRAR',
+                  style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 2),
                 ),
-              )
-            : const Text(
-                'ENTRAR',
-                style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 2),
-              ),
+        ),
       ),
     );
   }

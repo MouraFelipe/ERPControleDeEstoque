@@ -36,3 +36,9 @@ backend/ApiControleDeEstoque/ApiControleEstoque/wwwroot/
 # ========================
 .DS_Store
 Thumbs.db
+
+# ========================
+# Relatórios do Robot
+# ========================
+/resultados/
+/execucoes/

@@ -150,64 +150,70 @@ class _CriarNovoProdutoState extends State<CriarNovoProduto> {
           _buildSectionHeader("Informações do Produto"),
           const SizedBox(height: 24),
 
-          TextFormField(
-            controller: _controllerDescricaoProduto,
-            decoration: _inputDecoration(
-              "Descrição do Produto",
-              Icons.description_outlined,
+          Semantics(
+            identifier: 'produto-descricao',
+            child: TextFormField(
+              controller: _controllerDescricaoProduto,
+              decoration: _inputDecoration(
+                "Descrição do Produto",
+                Icons.description_outlined,
+              ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Por favor, informe a descrição.';
+                }
+                return null;
+              },
             ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Por favor, informe a descrição.';
-              }
-              return null;
-            },
           ),
 
           const SizedBox(height: 20),
 
-          TextFormField(
-            maxLength: 13,
+          Semantics(
+            identifier: 'produto-codigo-barras',
+            child: TextFormField(
+              maxLength: 13,
 
-            controller: _controllerCodBarras,
-            decoration:
-                _inputDecoration(
-                  "Código de Barras",
-                  Icons.qr_code_rounded,
-                ).copyWith(
-                  suffixIcon: Container(
-                    margin: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE6F0FF),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: InkWell(
-                      onTap: _escanearCodigoDeBarras,
-                      borderRadius: BorderRadius.circular(8),
-                      child: const Padding(
-                        padding: EdgeInsets.all(8.0),
-                        child: Icon(
-                          Icons.qr_code_scanner_rounded,
-                          color: Color(0xFF101C31),
-                          size: 20,
+              controller: _controllerCodBarras,
+              decoration:
+                  _inputDecoration(
+                    "Código de Barras",
+                    Icons.qr_code_rounded,
+                  ).copyWith(
+                    suffixIcon: Container(
+                      margin: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE6F0FF),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: InkWell(
+                        onTap: _escanearCodigoDeBarras,
+                        borderRadius: BorderRadius.circular(8),
+                        child: const Padding(
+                          padding: EdgeInsets.all(8.0),
+                          child: Icon(
+                            Icons.qr_code_scanner_rounded,
+                            color: Color(0xFF101C31),
+                            size: 20,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Por favor, informe o código de barras.';
-              }
-              final cleaned = value.trim();
-              // Aceita EAN-8 (8 dígitos), EAN-13 (13 dígitos) ou código interno alfanumérico
-              final isNumericEan = RegExp(r'^\d{8}$|^\d{13}$').hasMatch(cleaned);
-              final isAlphanumeric = RegExp(r'^[a-zA-Z0-9\-]{1,13}$').hasMatch(cleaned);
-              if (!isNumericEan && !isAlphanumeric) {
-                return 'Use EAN-8 (8 dígitos), EAN-13 (13 dígitos) ou código alfanumérico';
-              }
-              return null;
-            },
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Por favor, informe o código de barras.';
+                }
+                final cleaned = value.trim();
+                // Aceita EAN-8 (8 dígitos), EAN-13 (13 dígitos) ou código interno alfanumérico
+                final isNumericEan = RegExp(r'^\d{8}$|^\d{13}$').hasMatch(cleaned);
+                final isAlphanumeric = RegExp(r'^[a-zA-Z0-9\-]{1,13}$').hasMatch(cleaned);
+                if (!isNumericEan && !isAlphanumeric) {
+                  return 'Use EAN-8 (8 dígitos), EAN-13 (13 dígitos) ou código alfanumérico';
+                }
+                return null;
+              },
+            ),
           ),
         ],
       ),
@@ -264,43 +270,46 @@ class _CriarNovoProdutoState extends State<CriarNovoProduto> {
     return SizedBox(
       width: double.infinity,
       height: 50,
-      child: ElevatedButton(
-        onPressed: _isLoading
-            ? null
-            : () async {
-                if (_formKey.currentState!.validate()) {
-                  final produto = Produto(
-                    idProduto: 0,
-                    codBarras: _controllerCodBarras.text,
-                    descricao: _controllerDescricaoProduto.text,
-                  );
-                  await _cadastrarProduto(produto);
-                }
-              },
-        style: ElevatedButton.styleFrom(
-          backgroundColor: accentColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+      child: Semantics(
+        identifier: 'produto-salvar',
+        child: ElevatedButton(
+          onPressed: _isLoading
+              ? null
+              : () async {
+                  if (_formKey.currentState!.validate()) {
+                    final produto = Produto(
+                      idProduto: 0,
+                      codBarras: _controllerCodBarras.text,
+                      descricao: _controllerDescricaoProduto.text,
+                    );
+                    await _cadastrarProduto(produto);
+                  }
+                },
+          style: ElevatedButton.styleFrom(
+            backgroundColor: accentColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            elevation: 0,
           ),
-          elevation: 0,
+          child: _isLoading
+              ? const SizedBox(
+                  height: 24,
+                  width: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+              : const Text(
+                  "SALVAR PRODUTO",
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
         ),
-        child: _isLoading
-            ? const SizedBox(
-                height: 24,
-                width: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              )
-            : const Text(
-                "SALVAR PRODUTO",
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
       ),
     );
   }

@@ -214,7 +214,7 @@ class _HomePageState extends State<HomePage> {
             _quickActionButton(Icons.add_box_rounded, "Novo Produto", () async {
               await context.push('/produtos/cadastrarProduto');
               _carregarDadosDashboard();
-            }),
+            }, identifier: 'inicio-novo-produto'),
             _quickActionButton(
               Icons.local_shipping_rounded,
               "Nova Compra",
@@ -277,8 +277,13 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _quickActionButton(IconData icon, String label, VoidCallback onTap) {
-    return InkWell(
+  Widget _quickActionButton(
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    String? identifier,
+  }) {
+    final botao = InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Column(
@@ -313,6 +318,9 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
     );
+
+    if (identifier == null) return botao;
+    return Semantics(identifier: identifier, child: botao);
   }
 
   Widget _buildRecentActivities() {

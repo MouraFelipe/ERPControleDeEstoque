@@ -1,0 +1,86 @@
+name: Testes com Robot
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  robot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      API: backend/ApiControleDeEstoque/ApiControleEstoque
+      FRONT: frontend/ControleEstoque/flutter_application_1
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Subir o SQL Server e criar o banco
+        run: |
+          SENHA="Aa1-$(openssl rand -hex 12)"
+          echo "::add-mask::$SENHA"
+          docker run -d --name sql -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SENHA" -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+          docker cp "$API/sql" sql:/tmp/sql
+          sql() { docker exec sql /opt/mssql-tools18/bin/sqlcmd -C -b -S localhost -U sa -P "$SENHA" "$@"; }
+          for i in $(seq 1 40); do sql -Q "SELECT 1" >/dev/null 2>&1 && break; sleep 3; done
+          sql -i /tmp/sql/CreatingSQL.sql
+          # Duas vezes, para garantir que a carga pode ser repetida.
+          sql -i /tmp/sql/DadosDeTeste.sql
+          sql -i /tmp/sql/DadosDeTeste.sql
+          CONEXAO="Data Source=localhost,1433;Initial Catalog=trabalhofinaldb;User ID=sa;Password=$SENHA;TrustServerCertificate=True"
+          sed -i 's/^\xEF\xBB\xBF//' "$API/appsettings.json"
+          jq --arg c "$CONEXAO" '.ConnectionStrings.DefaultConnection = $c' "$API/appsettings.json" > /tmp/appsettings.json
+          mv /tmp/appsettings.json "$API/appsettings.json"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Compilar o Flutter
+        run: |
+          cd "$FRONT"
+          flutter pub get
+          flutter build web --release
+          cp -r build/web "$GITHUB_WORKSPACE/$API/wwwroot"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Subir o ERP
+        env:
+          ASPNETCORE_ENVIRONMENT: Testes
+        run: |
+          cd "$API"
+          dotnet build -c Release
+          nohup dotnet run -c Release --no-build --no-launch-profile > "$RUNNER_TEMP/api.log" 2>&1 &
+          curl -sf --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:5010/api/Produtos
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Instalar o Robot
+        run: |
+          pip install -r testes-robot/requirements.txt
+          rfbrowser init --with-deps chromium
+
+      - name: Rodar os testes
+        run: robot --outputdir resultados testes-robot
+
+      - name: Mostrar o log da API
+        if: failure()
+        run: tail -n 100 "$RUNNER_TEMP/api.log" || true
+
+      - name: Guardar o relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-robot
+          path: resultados
+          if-no-files-found: ignore
