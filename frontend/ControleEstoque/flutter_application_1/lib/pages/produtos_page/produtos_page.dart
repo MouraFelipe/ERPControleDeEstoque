@@ -371,59 +371,62 @@ class _ProdutosPageState extends State<ProdutosPage> {
   // ── Campos de Busca ────────────────────────────────────────────────────────
 
   Widget _buildSearchField() {
-    return TextFormField(
-      controller: _searchController,
-      onChanged: (v) => setState(() => _searchQuery = v),
-      decoration: InputDecoration(
-        hintText: 'Buscar${_searchType == "tudo" ? "..." : " por ${_searchType == "codBarras" ? "Código de Barras" : "Descrição"}..."}',
-        labelText: 'Pesquisar Produto',
-        prefixIcon: const Icon(Icons.search, color: _primary),
-        suffixIcon: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: const Icon(Icons.qr_code_scanner_rounded, color: _primary),
-              tooltip: 'Escanear código de barras',
-              onPressed: _escanearCodigoDeBarras,
-            ),
-            if (_searchQuery.isNotEmpty)
+    return Semantics(
+      identifier: 'produtos-pesquisa',
+      child: TextFormField(
+        controller: _searchController,
+        onChanged: (v) => setState(() => _searchQuery = v),
+        decoration: InputDecoration(
+          hintText: 'Buscar${_searchType == "tudo" ? "..." : " por ${_searchType == "codBarras" ? "Código de Barras" : "Descrição"}..."}',
+          labelText: 'Pesquisar Produto',
+          prefixIcon: const Icon(Icons.search, color: _primary),
+          suffixIcon: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               IconButton(
-                icon: const Icon(Icons.clear, size: 18),
-                onPressed: () {
-                  _searchController.clear();
-                  setState(() => _searchQuery = '');
-                },
+                icon: const Icon(Icons.qr_code_scanner_rounded, color: _primary),
+                tooltip: 'Escanear código de barras',
+                onPressed: _escanearCodigoDeBarras,
               ),
-            PopupMenuButton<String>(
-              icon: const Icon(Icons.filter_list_rounded, color: _primary),
-              tooltip: 'Filtrar por',
-              onSelected: (v) {
-                setState(() {
-                  _searchType = v;
-                  // Limpa a busca ao trocar o tipo para evitar busca inválida
-                  if (v == 'id' && int.tryParse(_searchQuery) == null) {
-                    _searchQuery = '';
+              if (_searchQuery.isNotEmpty)
+                IconButton(
+                  icon: const Icon(Icons.clear, size: 18),
+                  onPressed: () {
                     _searchController.clear();
-                  }
-                });
-              },
-              itemBuilder: (_) => [
-                _filterMenuItem('tudo', 'Busca Geral', Icons.search_rounded),
-                _filterMenuItem('id', 'Por ID', Icons.tag_rounded),
-              ],
-            ),
-            const SizedBox(width: 4),
-          ],
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: Colors.grey.shade300),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _primary, width: 2),
+                    setState(() => _searchQuery = '');
+                  },
+                ),
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.filter_list_rounded, color: _primary),
+                tooltip: 'Filtrar por',
+                onSelected: (v) {
+                  setState(() {
+                    _searchType = v;
+                    // Limpa a busca ao trocar o tipo para evitar busca inválida
+                    if (v == 'id' && int.tryParse(_searchQuery) == null) {
+                      _searchQuery = '';
+                      _searchController.clear();
+                    }
+                  });
+                },
+                itemBuilder: (_) => [
+                  _filterMenuItem('tudo', 'Busca Geral', Icons.search_rounded),
+                  _filterMenuItem('id', 'Por ID', Icons.tag_rounded),
+                ],
+              ),
+              const SizedBox(width: 4),
+            ],
+          ),
+          filled: true,
+          fillColor: Colors.white,
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(color: Colors.grey.shade300),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: _primary, width: 2),
+          ),
         ),
       ),
     );
