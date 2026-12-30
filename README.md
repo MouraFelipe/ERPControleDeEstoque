@@ -14,10 +14,19 @@ ERPControleDeEstoque/
 ├── frontend/
 │   └── ControleEstoque/
 │       └── flutter_application_1/   # App Flutter
-└── backend/
-    └── ApiControleDeEstoque/
-        └── ApiControleEstoque/      # API ASP.NET Core
+├── backend/
+│   └── ApiControleDeEstoque/
+│       └── ApiControleEstoque/      # API ASP.NET Core
+└── testes-robot/                    # Testes com Robot Framework
 ```
+
+---
+
+## 🤖 Testes automáticos
+
+Um robô feito com **Robot Framework** abre o sistema no navegador, faz o login e cadastra um produto. Os testes rodam no GitHub a cada pull request.
+
+Para rodar no seu computador, veja [testes-robot](testes-robot/README.md).
 
 ---
 
@@ -40,8 +49,11 @@ no `.exe`: ele sobe a API e o app juntos na mesma porta e já abre sozinho em
 na máquina que só vai *usar* o sistema.
 
 > **Pré-requisito (sempre):** SQL Server Express rodando com o banco
-> `trabalhofinaldb` criado. Rode `gerar-exe.bat` de novo sempre que mudar
-> algo no front ou no back.
+> `trabalhofinaldb`. Para criar, rode `CreatingSQL.sql` e, para ter dados de
+> exemplo, `DadosDeTeste.sql`. Os dois ficam em
+> `backend/ApiControleDeEstoque/ApiControleEstoque/sql`.
+>
+> Rode `gerar-exe.bat` de novo sempre que mudar algo no front ou no back.
 
 ### Modo desenvolvimento (separado)
 
