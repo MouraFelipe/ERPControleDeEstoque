@@ -24,6 +24,12 @@
 backend/ApiControleDeEstoque/ApiControleEstoque/wwwroot/
 
 # ========================
+# Testes com Robot
+# ========================
+__pycache__/
+/resultados/
+
+# ========================
 # IDEs
 # ========================
 .vscode/
