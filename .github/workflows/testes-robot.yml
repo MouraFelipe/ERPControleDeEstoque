@@ -31,6 +31,7 @@ jobs:
           # Duas vezes, para garantir que a carga pode ser repetida.
           sql -i /tmp/sql/DadosDeTeste.sql
           sql -i /tmp/sql/DadosDeTeste.sql
+          sql -i /tmp/sql/ComprasAntigas.sql
           CONEXAO="Data Source=localhost,1433;Initial Catalog=trabalhofinaldb;User ID=sa;Password=$SENHA;TrustServerCertificate=True"
           sed -i 's/^\xEF\xBB\xBF//' "$API/appsettings.json"
           jq --arg c "$CONEXAO" '.ConnectionStrings.DefaultConnection = $c' "$API/appsettings.json" > /tmp/appsettings.json
