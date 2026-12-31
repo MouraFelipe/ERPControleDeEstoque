@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using ApiControleEstoque.Repository;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -63,6 +64,16 @@ if (app.Environment.IsProduction())
             // Se não conseguir abrir sozinho, o usuário abre http://localhost:5010 na mão.
         }
     });
+}
+
+try
+{
+    await BancoRepository.AtualizarAsync(app.Configuration.GetConnectionString("DefaultConnection") ?? "");
+}
+catch (Exception ex)
+{
+    // Banco fora do ar não impede o sistema de abrir, como antes.
+    app.Logger.LogError(ex, "Não foi possível conferir o banco ao iniciar.");
 }
 
 app.Run(url);

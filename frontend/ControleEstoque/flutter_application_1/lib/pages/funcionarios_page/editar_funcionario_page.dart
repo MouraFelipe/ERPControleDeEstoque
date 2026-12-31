@@ -18,7 +18,6 @@ class _EditarFuncionarioPageState extends State<EditarFuncionarioPage> {
   final _nomeController = TextEditingController();
   final _setorController = TextEditingController();
   final _emailController = TextEditingController();
-  final _senhaController = TextEditingController();
   bool _isLoading = false;
   bool isInitialLoading = true;
 
@@ -27,7 +26,6 @@ class _EditarFuncionarioPageState extends State<EditarFuncionarioPage> {
     _nomeController.dispose();
     _setorController.dispose();
     _emailController.dispose();
-    _senhaController.dispose();
     super.dispose();
   }
 
@@ -46,7 +44,6 @@ class _EditarFuncionarioPageState extends State<EditarFuncionarioPage> {
         _nomeController.text = funcionario.nome;
         _setorController.text = funcionario.setor;
         _emailController.text = funcionario.email;
-        _senhaController.text = funcionario.senha ?? '';
         isInitialLoading = false;
       });
     }
@@ -62,7 +59,7 @@ class _EditarFuncionarioPageState extends State<EditarFuncionarioPage> {
       nome: _nomeController.text,
       setor: _setorController.text,
       email: _emailController.text,
-      senha: _senhaController.text,
+      senha: '', // Não muda aqui: a senha é trocada em Alterar Senha.
     );
 
     try {
@@ -199,7 +196,8 @@ class _EditarFuncionarioPageState extends State<EditarFuncionarioPage> {
                         const SizedBox(height: 16),
 
                         TextFormField(
-                          textInputAction: TextInputAction.next,
+                          textInputAction: TextInputAction.done,
+                          onFieldSubmitted: (_) => _salvar(),
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           decoration: _buildInputDecoration(
@@ -210,25 +208,6 @@ class _EditarFuncionarioPageState extends State<EditarFuncionarioPage> {
                           validator: (value) => value == null || value.isEmpty
                               ? "Campo obrigatório"
                               : null,
-                        ),
-                        const SizedBox(height: 16),
-
-                        TextFormField(
-                          controller: _senhaController,
-                          obscureText: true,
-                          textInputAction: TextInputAction.done,
-                          onFieldSubmitted: (_) => _salvar(),
-                          decoration: _buildInputDecoration(
-                            "Senha Inicial",
-                            "Mínimo 6 caracteres",
-                            Icons.lock_outline_rounded,
-                          ),
-                          validator: (value) {
-                            if (value == null || value.isEmpty)
-                              return "Campo obrigatório";
-                            if (value.length < 6) return "Mínimo 6 caracteres";
-                            return null;
-                          },
                         ),
                         const SizedBox(height: 8),
                       ],

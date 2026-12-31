@@ -109,7 +109,7 @@ namespace ApiControleEstoque.Repository
             WHERE m.IdEstoque = @IdEstoque
             GROUP BY p.IdProduto, p.Descricao, p.CodBarras
             HAVING (SUM(CASE WHEN m.IdTipoMovimentacaoEstoque IN (1, 4) THEN m.Quantidade ELSE 0 END) - 
-                    SUM(CASE WHEN m.IdTipoMovimentacaoEstoque IN (2, 3) THEN m.Quantidade ELSE 0 END)) > 0";
+                    SUM(CASE WHEN m.IdTipoMovimentacaoEstoque IN (2, 3) THEN m.Quantidade ELSE 0 END)) <> 0";
 
             using var connection = new SqlConnection(_connectionString);
             return await connection.QueryAsync<dynamic>(query, new { IdEstoque = idEstoque });
@@ -144,7 +144,7 @@ namespace ApiControleEstoque.Repository
             WHERE p.CodBarras = @CodBarras
             GROUP BY e.IdEstoque, e.Descricao, p.CodBarras, p.Descricao
             HAVING (SUM(CASE WHEN m.IdTipoMovimentacaoEstoque IN (1, 4) THEN m.Quantidade ELSE 0 END) - 
-                    SUM(CASE WHEN m.IdTipoMovimentacaoEstoque IN (2, 3) THEN m.Quantidade ELSE 0 END)) > 0";
+                    SUM(CASE WHEN m.IdTipoMovimentacaoEstoque IN (2, 3) THEN m.Quantidade ELSE 0 END)) <> 0";
 
             using var connection = new SqlConnection(_connectionString);
             return await connection.QueryAsync<dynamic>(query, new { CodBarras = codBarra });

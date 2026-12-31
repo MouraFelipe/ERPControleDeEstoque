@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace ApiControleEstoque.Models
 {
@@ -31,5 +32,9 @@ namespace ApiControleEstoque.Models
         public string Observacao { get; set; } = string.Empty;
 
         public string SenhaFuncionarioAutenticador { get; set; } = string.Empty;
+
+        // Compra que gerou a movimentação. Só a API preenche.
+        [JsonIgnore]
+        public long? IdCompra { get; set; }
     }
 }
