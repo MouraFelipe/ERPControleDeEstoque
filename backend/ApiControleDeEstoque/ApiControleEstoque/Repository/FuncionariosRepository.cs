@@ -18,21 +18,24 @@ namespace ApiControleEstoque.Repository
             _connectionString = config.GetConnectionString("DefaultConnection") ?? "";
         }
 
-        public static async Task<List<Funcionarios>> GetAllFuncionariosAsync(bool? showPassword = false)
-        {
-            var columns = "IdFuncionario, Nome, Email, Setor";
-            if (showPassword == true) columns += ", Senha";
+        public static bool EhGestor(Funcionarios funcionario) =>
+            funcionario.Setor?.Contains("gestor", StringComparison.OrdinalIgnoreCase) == true;
 
-            var query = $"SELECT {columns} FROM Funcionarios";
+        public static async Task<List<Funcionarios>> GetAllFuncionariosAsync()
+        {
+            var query = "SELECT IdFuncionario, Nome, Email, Setor FROM Funcionarios";
             using var connection = new SqlConnection(_connectionString);
             var funcionarios = await connection.QueryAsync<Funcionarios>(query);
             return funcionarios.AsList();
         }
 
-        public static async Task<Funcionarios?> GetByIdFuncionarioAsync(long idFuncionario)
+        public static async Task<Funcionarios?> GetByIdFuncionarioAsync(long idFuncionario, bool includePassword = false)
         {
             if (idFuncionario <= 0) return null;
-            string query = "SELECT * FROM Funcionarios WHERE IdFuncionario = @IdFuncionario";
+            var columns = "IdFuncionario, Nome, Email, Setor";
+            if (includePassword) columns += ", Senha";
+
+            string query = $"SELECT {columns} FROM Funcionarios WHERE IdFuncionario = @IdFuncionario";
             using var connection = new SqlConnection(_connectionString);
             return await connection.QueryFirstOrDefaultAsync<Funcionarios>(query, new { IdFuncionario = idFuncionario });
         }

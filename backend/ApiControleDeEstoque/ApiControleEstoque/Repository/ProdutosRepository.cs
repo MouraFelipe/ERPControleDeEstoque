@@ -103,7 +103,7 @@ namespace ApiControleEstoque.Repository
                 WHERE m.IdProduto = @IdProduto
                 GROUP BY e.IdEstoque, e.Descricao
                 HAVING (SUM(CASE WHEN m.IdTipoMovimentacaoEstoque IN (1, 4) THEN m.Quantidade ELSE 0 END) - 
-                        SUM(CASE WHEN m.IdTipoMovimentacaoEstoque IN (2, 3) THEN m.Quantidade ELSE 0 END)) > 0";
+                        SUM(CASE WHEN m.IdTipoMovimentacaoEstoque IN (2, 3) THEN m.Quantidade ELSE 0 END)) <> 0";
 
             using var connection = new SqlConnection(_connectionString);
             var list = await connection.QueryAsync<ProdutoEstoqueQuantidadeViewModel>(query, new { IdProduto = idProduto });

@@ -124,22 +124,56 @@ namespace ApiControleEstoque.Repository
 
             if (validacao != 1) return validacao;
 
-            var query = @"
-                INSERT INTO MovimentacoesEstoque 
-                (IdEstoque, IdTipoMovimentacaoEstoque, IdFuncionarioSolicitador, IdFuncionarioAutenticador, IdProduto, Quantidade, DataHora, Descricao)
-                VALUES 
-                (@IdEstoque, @IdTipoMovimentacaoEstoque, @IdFuncionarioSolicitador, @IdFuncionarioAutenticador, @IdProduto, @Quantidade, @DataHora, @Observacao)";
+            return await GravarJuntasAsync(movimentacao);
+        }
 
+        // Grava todas ou nenhuma: numa transferência, a saída e a entrada valem juntas.
+        private static async Task<int> GravarJuntasAsync(params MovimentacoesEstoque[] movimentacoes)
+        {
             using var connection = new SqlConnection(_connectionString);
+            await connection.OpenAsync();
+            using var transaction = connection.BeginTransaction(); // Sem o Commit, tudo é desfeito.
+
             try
             {
-                return await connection.ExecuteAsync(query, movimentacao);
+                foreach (var movimentacao in movimentacoes)
+                {
+                    var result = await GravarAsync(connection, transaction, movimentacao);
+                    if (result < 0) return result;
+                }
+
+                await transaction.CommitAsync();
+                return 1;
             }
-            catch (SqlException ex)
+            catch (SqlException ex) when (ex.Number == 547)
             {
-                if (ex.Number == 547) return -11;
-                throw;
+                return -11;
             }
+        }
+
+        // Toda movimentação passa por aqui, e saída só passa se houver saldo.
+        internal static async Task<int> GravarAsync(SqlConnection connection, SqlTransaction transaction, MovimentacoesEstoque movimentacao)
+        {
+            if (movimentacao.IdTipoMovimentacaoEstoque is 2 or 3)
+            {
+                // O produto fica reservado até a transação terminar. Sem isso, duas vendas no
+                // mesmo instante leem o mesmo saldo e as duas passam.
+                var saldo = await connection.ExecuteScalarAsync<long>(@"
+                    DECLARE @Reservado BIGINT = (SELECT IdProduto FROM Produtos WITH (UPDLOCK, HOLDLOCK) WHERE IdProduto = @IdProduto);
+
+                    SELECT ISNULL(SUM(CASE WHEN IdTipoMovimentacaoEstoque IN (1, 4) THEN Quantidade
+                                           WHEN IdTipoMovimentacaoEstoque IN (2, 3) THEN -Quantidade END), 0)
+                    FROM MovimentacoesEstoque
+                    WHERE IdProduto = @IdProduto AND IdEstoque = @IdEstoque", movimentacao, transaction);
+
+                if (movimentacao.Quantidade > saldo) return -2; // Saldo insuficiente
+            }
+
+            return await connection.ExecuteAsync(@"
+                INSERT INTO MovimentacoesEstoque
+                (IdEstoque, IdTipoMovimentacaoEstoque, IdFuncionarioSolicitador, IdFuncionarioAutenticador, IdProduto, Quantidade, DataHora, Descricao, IdCompra)
+                VALUES
+                (@IdEstoque, @IdTipoMovimentacaoEstoque, @IdFuncionarioSolicitador, @IdFuncionarioAutenticador, @IdProduto, @Quantidade, @DataHora, @Observacao, @IdCompra)", movimentacao, transaction);
         }
 
         public static async Task<int> UpdateMovimentacaoAsync(MovimentacoesEstoque movimentacao)
@@ -178,19 +212,6 @@ namespace ApiControleEstoque.Repository
             return await connection.ExecuteAsync(query, new { Id = id });
         }
 
-        public static async Task<long> ObterQuantidadeDisponivelAsync(long idProduto, long idEstoque)
-        {
-            var query = @"
-                SELECT 
-                    ISNULL(SUM(CASE WHEN IdTipoMovimentacaoEstoque IN (1, 4) THEN Quantidade ELSE 0 END), 0) - 
-                    ISNULL(SUM(CASE WHEN IdTipoMovimentacaoEstoque IN (2, 3) THEN Quantidade ELSE 0 END), 0)
-                FROM MovimentacoesEstoque
-                WHERE IdProduto = @idProduto AND IdEstoque = @idEstoque";
-
-            using var connection = new SqlConnection(_connectionString);
-            return (long)(await connection.ExecuteScalarAsync<decimal?>(query, new { idProduto, idEstoque }) ?? 0);
-        }
-
         private static async Task<int> ValidarEntidadesMovimentacaoAsync(
             long idProduto,
             long idEstoque,
@@ -204,11 +225,13 @@ namespace ApiControleEstoque.Repository
             if (await EstoqueRepository.GetByIdAsync(idEstoque) == null) return -5;
             if (idEstoqueDestino.HasValue && await EstoqueRepository.GetByIdAsync(idEstoqueDestino.Value) == null) return -6;
             if (await FuncionariosRepository.GetByIdFuncionarioAsync(idFuncionarioSolicitador) == null) return -7;
-            if (await FuncionariosRepository.GetByIdFuncionarioAsync(idFuncionarioAutenticador) == null) return -8;
+            var autenticador = await FuncionariosRepository.GetByIdFuncionarioAsync(idFuncionarioAutenticador);
+            if (autenticador == null) return -8;
             if (idTipoMovimentacaoEstoque.HasValue &&
                 await TiposMovimentacaoEstoqueRepository.GetTiposMovimentacaoEstoqueByIdAsync(idTipoMovimentacaoEstoque.Value) == null)
                 return -10;
             if (!await AuthRepository.ValidarSenhaFuncionarioAsync(idFuncionarioAutenticador, senhaFuncionarioAutenticador)) return -9;
+            if (!FuncionariosRepository.EhGestor(autenticador)) return -12;
 
             return 1;
         }
@@ -232,35 +255,18 @@ namespace ApiControleEstoque.Repository
                 request.SenhaFuncionarioAutenticador);
 
             if (validacao != 1) return validacao;
-            
-            var qtdDisp = await ObterQuantidadeDisponivelAsync(request.IdProduto, request.IdEstoque);
-            if (request.Quantidade > qtdDisp) return -2; // Saldo insuficiente
 
-            var query = @"
-                INSERT INTO MovimentacoesEstoque 
-                (IdEstoque, IdTipoMovimentacaoEstoque, IdFuncionarioSolicitador, IdFuncionarioAutenticador, IdProduto, Quantidade, DataHora, Descricao)
-                VALUES 
-                (@IdEstoque, @IdTipoMovimentacaoEstoque, @IdFuncionarioSolicitador, @IdFuncionarioAutenticador, @IdProduto, @Quantidade, @DataHora, @Descricao)";
-
-            using var connection = new SqlConnection(_connectionString);
-            try
+            return await GravarJuntasAsync(new MovimentacoesEstoque
             {
-                return await connection.ExecuteAsync(query, new {
-                    IdEstoque = request.IdEstoque,
-                    IdTipoMovimentacaoEstoque = idTipoEspecifico,
-                    IdFuncionarioSolicitador = request.IdFuncionarioSolicitador,
-                    IdFuncionarioAutenticador = request.IdFuncionarioAutenticador,
-                    IdProduto = request.IdProduto,
-                    Quantidade = request.Quantidade,
-                    DataHora = DateTime.Now,
-                    Descricao = request.Observacao ?? ""
-                });
-            }
-            catch (SqlException ex)
-            {
-                if (ex.Number == 547) return -11;
-                throw;
-            }
+                IdEstoque = request.IdEstoque,
+                IdTipoMovimentacaoEstoque = idTipoEspecifico,
+                IdFuncionarioSolicitador = request.IdFuncionarioSolicitador,
+                IdFuncionarioAutenticador = request.IdFuncionarioAutenticador,
+                IdProduto = request.IdProduto,
+                Quantidade = request.Quantidade,
+                DataHora = DateTime.Now,
+                Observacao = request.Observacao ?? ""
+            });
         }
 
         public static async Task<int> TransferirAsync(TransferenciaEstoqueRequest request)
@@ -285,57 +291,22 @@ namespace ApiControleEstoque.Repository
 
             if (validacao != 1) return validacao;
 
-            var qtdDisp = await ObterQuantidadeDisponivelAsync(request.IdProduto, request.IdEstoqueOrigem);
-            if (request.Quantidade > qtdDisp) return -2;
-
-            using var connection = new SqlConnection(_connectionString);
-            await connection.OpenAsync();
-            using var transaction = connection.BeginTransaction();
-
-            try
+            MovimentacoesEstoque Movimentar(int tipo, long idEstoque, string observacao) => new()
             {
-                var query = @"
-                    INSERT INTO MovimentacoesEstoque (IdEstoque, IdTipoMovimentacaoEstoque, IdFuncionarioSolicitador, IdFuncionarioAutenticador, IdProduto, Quantidade, DataHora, Descricao)
-                    VALUES (@IdEstoque, @IdTipoMovimentacaoEstoque, @IdFuncionarioSolicitador, @IdFuncionarioAutenticador, @IdProduto, @Quantidade, @DataHora, @Descricao)";
+                IdEstoque = idEstoque,
+                IdTipoMovimentacaoEstoque = tipo,
+                IdFuncionarioSolicitador = request.IdFuncionarioSolicitador,
+                IdFuncionarioAutenticador = request.IdFuncionarioAutenticador,
+                IdProduto = request.IdProduto,
+                Quantidade = request.Quantidade,
+                DataHora = DateTime.Now,
+                Observacao = !string.IsNullOrWhiteSpace(request.Observacao) ? request.Observacao : observacao
+            };
 
-                // Saída (ID 2 = Saída Padrão)
-                await connection.ExecuteAsync(query, new { 
-                    IdEstoque = request.IdEstoqueOrigem, 
-                    IdTipoMovimentacaoEstoque = 2, 
-                    IdFuncionarioSolicitador = request.IdFuncionarioSolicitador, 
-                    request.IdFuncionarioAutenticador,
-                    IdProduto = request.IdProduto, 
-                    Quantidade = request.Quantidade, 
-                    DataHora = DateTime.Now,
-                    Descricao = !string.IsNullOrWhiteSpace(request.Observacao) ? request.Observacao : $"Transferência para {request.IdEstoqueDestino}."
-                }, transaction: transaction);
-
-                // Entrada (ID 1 = Entrada Padrão)
-                await connection.ExecuteAsync(query, new { 
-                    IdEstoque = request.IdEstoqueDestino, 
-                    IdTipoMovimentacaoEstoque = 1, 
-                    IdFuncionarioSolicitador = request.IdFuncionarioSolicitador, 
-                    request.IdFuncionarioAutenticador,
-                    IdProduto = request.IdProduto, 
-                    Quantidade = request.Quantidade, 
-                    DataHora = DateTime.Now,
-                    Descricao = !string.IsNullOrWhiteSpace(request.Observacao) ? request.Observacao : $"Transferência de {request.IdEstoqueOrigem}."
-                }, transaction: transaction);
-
-                await transaction.CommitAsync();
-                return 1;
-            }
-            catch (SqlException ex)
-            {
-                await transaction.RollbackAsync();
-                if (ex.Number == 547) return -11; // Constraint FK
-                throw;
-            }
-            catch (Exception)
-            {
-                await transaction.RollbackAsync();
-                throw;
-            }
+            // ID 2 = Saída Padrão, ID 1 = Entrada Padrão
+            return await GravarJuntasAsync(
+                Movimentar(2, request.IdEstoqueOrigem, $"Transferência para {request.IdEstoqueDestino}."),
+                Movimentar(1, request.IdEstoqueDestino, $"Transferência de {request.IdEstoqueOrigem}."));
         }
     }
 }

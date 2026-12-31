@@ -9,11 +9,11 @@ namespace ApiControleEstoque.Controllers
     public class FuncionariosController : ControllerBase
     {
         [HttpGet]
-        public async Task<IActionResult> Get([FromQuery] bool? showPassword)
+        public async Task<IActionResult> Get()
         {
             try
             {
-                var list = await FuncionariosRepository.GetAllFuncionariosAsync(showPassword);
+                var list = await FuncionariosRepository.GetAllFuncionariosAsync();
                 return Ok(list);
             }
             catch (Exception ex)

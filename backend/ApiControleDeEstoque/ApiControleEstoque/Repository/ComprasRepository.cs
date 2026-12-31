@@ -140,7 +140,7 @@ namespace ApiControleEstoque.Repository
             
             var autenticador = await FuncionariosRepository.GetByIdFuncionarioAsync(idAutenticador);
             if (autenticador == null) return -7;
-            if (string.IsNullOrWhiteSpace(autenticador.Setor) || !autenticador.Setor.ToLower().Contains("gestor")) return -4;
+            if (!FuncionariosRepository.EhGestor(autenticador)) return -4;
 
             if (await EstoqueRepository.GetByIdAsync(idEstoque) == null) return -8;
 
@@ -183,20 +183,19 @@ namespace ApiControleEstoque.Repository
 
                 var idCompra = await connection.QuerySingleAsync<int>(queryCompra, solicitacao, transaction);
 
-                // 2. Automático: Registrar Movimentação de Estoque de Entrada (ID 1, Tipo 1)
-                var queryMov = @"
-                    INSERT INTO MovimentacoesEstoque 
-                    (IdEstoque, IdTipoMovimentacaoEstoque, IdFuncionarioSolicitador, IdFuncionarioAutenticador, IdProduto, Quantidade, DataHora, Descricao)
-                    VALUES (2, 1, @IdFuncionarioSolicitador, @IdFuncionarioAutenticador, @IdProduto, @Quantidade, @Data, @Descricao)";
-
-                await connection.ExecuteAsync(queryMov, new {
-                    solicitacao.IdFuncionarioSolicitador,
-                    solicitacao.IdFuncionarioAutenticador,
-                    solicitacao.IdProduto,
-                    solicitacao.Quantidade,
-                    solicitacao.Data,
-                    Descricao = "Entrada automática por compra registrada"
-                }, transaction);
+                // 2. Automático: Registrar Movimentação de Estoque de Entrada (Tipo 1)
+                await MovimentacoesEstoqueRepository.GravarAsync(connection, transaction, new MovimentacoesEstoque
+                {
+                    IdCompra = idCompra,
+                    IdEstoque = idEstoqueHardcoded,
+                    IdTipoMovimentacaoEstoque = 1,
+                    IdFuncionarioSolicitador = solicitacao.IdFuncionarioSolicitador,
+                    IdFuncionarioAutenticador = solicitacao.IdFuncionarioAutenticador,
+                    IdProduto = solicitacao.IdProduto,
+                    Quantidade = solicitacao.Quantidade,
+                    DataHora = solicitacao.Data,
+                    Observacao = "Entrada automática por compra registrada"
+                });
 
                 transaction.Commit();
                 return idCompra;
@@ -229,7 +228,7 @@ namespace ApiControleEstoque.Repository
             }
         }
 
-        // Atualiza os dados de uma compra já existente.
+        // Atualiza uma compra e acerta o estoque com a diferença.
         public static async Task<int> UpdateComprasAsync(Compras compra)
         {
             if (compra.IdCompra <= 0 || compra.Quantidade <= 0) return -1;
@@ -242,24 +241,74 @@ namespace ApiControleEstoque.Repository
                     Quantidade = @Quantidade
                 WHERE IdCompra = @IdCompra";
 
-            using var connection = new SqlConnection(_connectionString);
-            try
-            {
-                return await connection.ExecuteAsync(query, compra);
-            }
-            catch (SqlException ex)
-            {
-                if (ex.Number == 547) return -2;
-                throw;
-            }
+            return await MudarCompraAsync(query, compra, $"Compra {compra.IdCompra} alterada");
         }
 
+        // Exclui uma compra e tira do estoque o que entrou por ela.
         public static async Task<int> DeleteComprasAsync(long idCompra)
         {
             if (idCompra <= 0) return 0;
-            var query = "DELETE FROM Compras WHERE IdCompra = @idCompra";
+            var query = "DELETE FROM Compras WHERE IdCompra = @IdCompra";
+            return await MudarCompraAsync(query, new Compras { IdCompra = idCompra }, $"Compra {idCompra} excluída");
+        }
+
+        // Muda a compra e o estoque juntos: se o estoque não puder acompanhar, a compra também não muda.
+        private static async Task<int> MudarCompraAsync(string query, Compras compra, string observacao)
+        {
             using var connection = new SqlConnection(_connectionString);
-            return await connection.ExecuteAsync(query, new { idCompra });
+            await connection.OpenAsync();
+            using var transaction = connection.BeginTransaction(); // Sem o Commit, tudo é desfeito.
+
+            try
+            {
+                var result = await connection.ExecuteAsync(query, compra, transaction);
+                if (result == 0) return 0;
+
+                if (!await AcertarEstoqueAsync(connection, transaction, compra, observacao)) return -3;
+
+                await transaction.CommitAsync();
+                return result;
+            }
+            catch (SqlException ex) when (ex.Number == 547)
+            {
+                return -2;
+            }
+        }
+
+        // O histórico não muda: a diferença entra como movimentação nova.
+        private static async Task<bool> AcertarEstoqueAsync(SqlConnection connection, SqlTransaction transaction, Compras compra, string observacao)
+        {
+            // O que entrou no estoque por esta compra, já com os acertos anteriores.
+            var entradas = (await connection.QueryAsync<MovimentacoesEstoque>(@"
+                SELECT IdProduto, IdEstoque, IdFuncionarioSolicitador, IdFuncionarioAutenticador,
+                       SUM(CASE WHEN IdTipoMovimentacaoEstoque = 1 THEN Quantidade ELSE -Quantidade END) AS Quantidade
+                FROM MovimentacoesEstoque
+                WHERE IdCompra = @IdCompra
+                GROUP BY IdProduto, IdEstoque, IdFuncionarioSolicitador, IdFuncionarioAutenticador", compra, transaction)).AsList();
+
+            if (entradas.Count == 0) return true; // Compra que só foi registrada, sem entrar no estoque.
+
+            var diferencas = entradas.ToDictionary(e => e.IdProduto, e => -e.Quantidade);
+            diferencas[compra.IdProduto] = diferencas.GetValueOrDefault(compra.IdProduto) + compra.Quantidade;
+
+            foreach (var (idProduto, diferenca) in diferencas.Where(d => d.Value != 0))
+            {
+                var result = await MovimentacoesEstoqueRepository.GravarAsync(connection, transaction, new MovimentacoesEstoque
+                {
+                    IdCompra = compra.IdCompra,
+                    IdEstoque = entradas[0].IdEstoque,
+                    IdTipoMovimentacaoEstoque = diferenca > 0 ? 1 : 2,
+                    IdFuncionarioSolicitador = entradas[0].IdFuncionarioSolicitador,
+                    IdFuncionarioAutenticador = entradas[0].IdFuncionarioAutenticador,
+                    IdProduto = idProduto,
+                    Quantidade = Math.Abs(diferenca),
+                    DataHora = DateTime.Now,
+                    Observacao = observacao
+                });
+                if (result < 0) return false;
+            }
+
+            return true;
         }
     }
 }

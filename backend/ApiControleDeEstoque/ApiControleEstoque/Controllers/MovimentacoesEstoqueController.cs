@@ -109,11 +109,13 @@ namespace ApiControleEstoque.Controllers
             try
             {
                 var result = await MovimentacoesEstoqueRepository.CreateMovimentacaoAsync(movimentacao);
+                if (result == -2) return BadRequest(new { message = "Saldo insuficiente no estoque para esta saída." });
                 if (result == -4) return BadRequest(new { message = "Produto inexistente." });
                 if (result == -5) return BadRequest(new { message = "Estoque inexistente." });
                 if (result == -7) return BadRequest(new { message = "Funcionario solicitador inexistente." });
                 if (result == -8) return BadRequest(new { message = "Funcionario autenticador inexistente." });
                 if (result == -9) return BadRequest(new { message = "Senha do funcionario autenticador ausente ou incorreta." });
+                if (result == -12) return BadRequest(new { message = "Funcionário autenticador não é Gestor." });
                 if (result == -10) return BadRequest(new { message = "Tipo de movimentacao inexistente." });
                 if (result == -11) return BadRequest(new { message = "Relacionamento invalido entre Produto, Estoque, Tipo de Movimentacao ou Funcionarios." });
                 if (result == -1) return BadRequest(new { message = "Quantidade e IDs devem ser maiores que zero." });
@@ -162,6 +164,7 @@ namespace ApiControleEstoque.Controllers
                 if (result == -7) return BadRequest(new { message = "Funcionario solicitador inexistente." });
                 if (result == -8) return BadRequest(new { message = "Funcionario autenticador inexistente." });
                 if (result == -9) return BadRequest(new { message = "Senha do funcionario autenticador ausente ou incorreta." });
+                if (result == -12) return BadRequest(new { message = "Funcionário autenticador não é Gestor." });
                 if (result == -10) return BadRequest(new { message = "Tipo de movimentacao inexistente." });
                 if (result == -11) return BadRequest(new { message = "Relacionamento invalido entre Produto, Estoque, Tipo de Movimentacao ou Funcionarios." });
 
@@ -186,6 +189,7 @@ namespace ApiControleEstoque.Controllers
                 if (result == -7) return BadRequest(new { message = "Funcionario solicitador inexistente." });
                 if (result == -8) return BadRequest(new { message = "Funcionario autenticador inexistente." });
                 if (result == -9) return BadRequest(new { message = "Senha do funcionario autenticador ausente ou incorreta." });
+                if (result == -12) return BadRequest(new { message = "Funcionário autenticador não é Gestor." });
                 if (result == -10) return BadRequest(new { message = "Tipo de movimentacao inexistente." });
                 if (result == -11) return BadRequest(new { message = "Relacionamento invalido entre Produto, Estoque, Tipo de Movimentacao ou Funcionarios." });
 
@@ -213,6 +217,7 @@ namespace ApiControleEstoque.Controllers
                 if (result == -7) return BadRequest(new { message = "Funcionario solicitador inexistente." });
                 if (result == -8) return BadRequest(new { message = "Funcionario autenticador inexistente." });
                 if (result == -9) return BadRequest(new { message = "Senha do funcionario autenticador ausente ou incorreta." });
+                if (result == -12) return BadRequest(new { message = "Funcionário autenticador não é Gestor." });
                 if (result == -11) return BadRequest(new { message = "Relacionamento invalido entre Produto, Estoque ou Funcionarios." });
 
                 return Ok(new { message = "Transferência realizada com sucesso." });

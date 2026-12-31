@@ -58,6 +58,7 @@ CREATE TABLE MovimentacoesEstoque (
     Quantidade BIGINT NOT NULL,
     DataHora SMALLDATETIME NOT NULL,
     Descricao NVARCHAR(250) NOT NULL,
+    IdCompra BIGINT NULL, -- Compra que gerou a movimentacao. Sem FK: o historico fica quando a compra e excluida.
     FOREIGN KEY (IdEstoque) REFERENCES Estoque(IdEstoque),
     FOREIGN KEY (IdTipoMovimentacaoEstoque) REFERENCES TiposMovimentacaoEstoque(IdTipoMovimentacaoEstoque),
     FOREIGN KEY (IdFuncionarioSolicitador) REFERENCES Funcionarios(IdFuncionario),

@@ -46,7 +46,7 @@ namespace ApiControleEstoque.Repository
         {
             if (idFuncionario <= 0 || string.IsNullOrWhiteSpace(senha)) return false;
 
-            var funcionario = await FuncionariosRepository.GetByIdFuncionarioAsync(idFuncionario);
+            var funcionario = await FuncionariosRepository.GetByIdFuncionarioAsync(idFuncionario, true);
             if (funcionario == null) return false;
 
             // SEGURANCA (BCRYPT)
@@ -61,7 +61,7 @@ namespace ApiControleEstoque.Repository
             if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(senhaAtual) || string.IsNullOrWhiteSpace(novaSenha)) return false;
 
             using var connection = new SqlConnection(_connectionString);
-            var funcionario = await FuncionariosRepository.GetByIdFuncionarioAsync(idFuncionario);
+            var funcionario = await FuncionariosRepository.GetByIdFuncionarioAsync(idFuncionario, true);
 
             if (funcionario == null) return false;
 

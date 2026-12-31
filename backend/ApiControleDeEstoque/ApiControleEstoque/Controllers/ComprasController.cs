@@ -131,6 +131,7 @@ namespace ApiControleEstoque.Controllers
                 var result = await ComprasRepository.UpdateComprasAsync(compra);
                 if (result == -1) return BadRequest(new { message = "Quantidade e IDs devem ser maiores que zero." });
                 if (result == -2) return BadRequest(new { message = "Fornecedor ou Produto inexistentes." });
+                if (result == -3) return BadRequest(new { message = "Saldo insuficiente no estoque: parte desta compra já saiu." });
                 if (result == 0) return NotFound(new { message = "Compra não encontrada." });
 
                 return Ok(new { message = "Compra atualizada com sucesso." });
@@ -186,6 +187,7 @@ namespace ApiControleEstoque.Controllers
                 if (id <= 0) return BadRequest(new { message = "ID inválido. O ID deve ser maior que zero." });
 
                 var result = await ComprasRepository.DeleteComprasAsync(id);
+                if (result == -3) return BadRequest(new { message = "Saldo insuficiente no estoque: parte desta compra já saiu." });
                 if (result == 0) return NotFound(new { message = "Compra não encontrada." });
 
                 return Ok(new { message = "Compra excluída com sucesso." });
