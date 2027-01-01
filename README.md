@@ -24,7 +24,26 @@ ERPControleDeEstoque/
 
 ## 🤖 Testes automáticos
 
-Um robô feito com **Robot Framework** abre o sistema no navegador, faz o login e cadastra um produto. Os testes rodam no GitHub a cada pull request.
+[![Testes com Robot](https://github.com/MouraFelipe/ERPControleDeEstoque/actions/workflows/testes-robot.yml/badge.svg)](https://github.com/MouraFelipe/ERPControleDeEstoque/actions/workflows/testes-robot.yml)
+
+Um robô feito com **Robot Framework** testa o sistema de dois jeitos:
+
+- **Na tela:** abre o navegador, faz o login e cadastra um produto.
+- **Nas regras do estoque:** compra, vende e transfere pela API e confere o saldo.
+
+### O que os testes acharam
+
+Cinco erros. Para cada um, primeiro veio o teste que falha, depois a correção.
+
+| O erro | O que o teste disse | Como ficou |
+|---|---|---|
+| Dava para tirar do estoque mais do que havia | O sistema deveria recusar, mas aceitou | Saída maior que o saldo é recusada |
+| Mudar ou excluir uma compra não mexia no estoque | O saldo no depósito deveria ser 8, mas o sistema mostra 5 | O estoque acompanha a compra |
+| Qualquer funcionário autorizava uma movimentação | O sistema deveria recusar, mas aceitou | Só gestor autoriza |
+| Duas vendas no mesmo instante passavam do saldo | Só havia saldo para 1 venda, mas 2 passaram | A segunda espera a primeira terminar |
+| A API mostrava a senha dos funcionários | Dá para ver a senha de Carlos Teste | A senha não sai mais pela API |
+
+Veja as duas execuções: [antes, com 7 testes falhando](https://github.com/MouraFelipe/ERPControleDeEstoque/actions/runs/53192459907), e [depois, com tudo passando](https://github.com/MouraFelipe/ERPControleDeEstoque/actions/runs/53192490183).
 
 Para rodar no seu computador, veja [testes-robot](testes-robot/README.md).
 

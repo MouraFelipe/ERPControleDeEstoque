@@ -68,6 +68,7 @@ Arquivos alterados nesta etapa:
 | `-9` | Senha do funcionario autenticador ausente ou incorreta |
 | `-10` | Tipo de movimentacao inexistente |
 | `-11` | Violacao de relacionamento/FK nao prevista pela validacao explicita |
+| `-12` | Funcionario autenticador nao e Gestor |
 
 ---
 
@@ -83,6 +84,7 @@ Implementado:
 - Valida funcionario solicitador existente.
 - Valida funcionario autenticador existente.
 - Valida senha do funcionario autenticador.
+- Valida que o funcionario autenticador e Gestor.
 - Valida saldo antes de registrar a venda.
 - Retorna mensagens especificas para cada falha.
 
@@ -118,6 +120,7 @@ Implementado:
 - Valida funcionario solicitador existente.
 - Valida funcionario autenticador existente.
 - Valida senha do funcionario autenticador.
+- Valida que o funcionario autenticador e Gestor.
 - Valida saldo no estoque de origem.
 - Mantem saida e entrada dentro da mesma transacao.
 - Faz rollback em caso de erro.
@@ -141,11 +144,12 @@ Implementado:
 - Valida quantidade maior que zero.
 - Valida existencia de produto, estoque, tipo de movimentacao e funcionarios.
 - Valida senha do funcionario autenticador.
+- Valida que o funcionario autenticador e Gestor.
+- Valida saldo antes de saida ou descarte.
 - Mantem fallback para erro de FK.
 
 Ainda nao implementado:
 
-- Validacao de saldo para movimentacao generica de saida ou descarte. Hoje essa regra permanece concentrada em `venderProduto`, `descartarProduto` e `transferirProduto`.
 - Regra de funcionario autenticador inativo/bloqueado.
 
 ---

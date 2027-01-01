@@ -1,6 +1,11 @@
 # Testes com Robot Framework
 
-O robô abre o ERP no navegador, entra com o Carlos e cadastra um produto. Os mesmos testes rodam no GitHub a cada PR.
+O robô testa o ERP de dois jeitos:
+
+- **Na tela:** abre o navegador, entra com o Carlos e cadastra um produto.
+- **Nas regras do estoque:** compra, vende e transfere pela API e confere o saldo. É rápido, porque não abre o navegador.
+
+Os mesmos testes rodam no GitHub a cada mudança.
 
 ## Rodar no seu computador
 
@@ -21,7 +26,9 @@ O robô abre o ERP no navegador, entra com o Carlos e cadastra um produto. Os me
 
 Com o Perseu instalado, troque o último comando por `python -m perseu rodar testes-robot`.
 
-Cada execução cadastra um produto novo, chamado "Produto do Robô" mais um número.
+Para rodar só as regras do estoque, acrescente `--include estoque`.
+
+Use um banco de teste: cada execução deixa nele produtos chamados "Produto do Robô" mais um número, com compras e vendas, e funcionários chamados "Teste Vendas".
 
 ## Usuário de teste
 
@@ -49,4 +56,7 @@ Preencher No Flutter    produto-descricao    Café 500g
 |---|---|
 | `recursos/flutter.resource` | palavras-chave para qualquer tela em Flutter Web |
 | `recursos/erp.resource` | passos deste ERP: entrar, cadastrar, pesquisar |
-| `cadastro_produto.robot` | os testes |
+| `recursos/estoque.resource` | passos do estoque, direto na API: comprar, vender, conferir o saldo |
+| `recursos/juntos.py` | vários caixas vendendo no mesmo instante |
+| `cadastro_produto.robot` | os testes da tela |
+| `regras_de_estoque.robot` | os testes do estoque |
